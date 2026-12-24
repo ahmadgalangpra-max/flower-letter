@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070306">
+<title>The Language of Love — Typography Flower</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070306;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#intro{position:fixed;left:0;right:0;bottom:5.5vh;text-align:center;pointer-events:none;text-shadow:0 0 18px #ff4d9d88}
+#eyebrow{font:11px ui-monospace,monospace;letter-spacing:.42em;color:#f18bb7;margin-bottom:12px}
+h1{font-size:clamp(28px,5vw,56px);line-height:1.02;margin:0;font-weight:650;letter-spacing:-.04em}
+h1 span{color:#ff6fae}
+#hint{margin-top:15px;color:#c5a8b6;font:11px ui-monospace,monospace;letter-spacing:.08em}
+#replay{position:fixed;top:20px;right:20px;border:1px solid #a64d78;background:#180b14cc;color:#ffd8e8;border-radius:999px;padding:10px 16px;font:12px ui-monospace,monospace;cursor:pointer;backdrop-filter:blur(8px)}
+#replay:hover{background:#381329}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#070306;z-index:5;color:#f5a0c2;font:12px ui-monospace,monospace;letter-spacing:.15em;transition:opacity .8s}
+#loading.hide{opacity:0;pointer-events:none}
+#credit{position:fixed;bottom:12px;left:16px;color:#765568;font:9px ui-monospace,monospace;opacity:.7}
+@media(max-width:600px){#intro{bottom:7vh}#hint{font-size:9px}#replay{top:12px;right:12px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">GROWING WORDS INTO A FLOWER…</div>
+<button id="replay" type="button">↻ REPLAY</button>
+<div id="intro"><div id="eyebrow">I LOVE YOU · 117 LANGUAGES</div><h1>the language<br>of <span>love</span></h1><div id="hint">DRAG TO ORBIT · SCROLL TO ZOOM · PRESS R TO REPLAY</div></div>
+<div id="credit">TYPOGRAPHY FLOWER · INSPIRED BY THE PROVIDED SOURCE CODE</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+const LANGUAGES = [{"lang": "English", "text": "I Love You", "font": "latin"}, {"lang": "Hindi", "text": "मैं तुमसे प्यार करता हूँ", "font": "devanagari"}, {"lang": "Bengali", "text": "আমি তোমাকে ভালোবাসি", "font": "bengali"}, {"lang": "French", "text": "Je t'aime", "font": "latin"}, {"lang": "Spanish", "text": "Te amo", "font": "latin"}, {"lang": "Portuguese", "text": "Eu te amo", "font": "latin"}, {"lang": "Italian", "text": "Ti amo", "font": "latin"}, {"lang": "German", "text": "Ich liebe dich", "font": "latin"}, {"lang": "Japanese", "text": "愛してる", "font": "jp"}, {"lang": "Korean", "text": "사랑해", "font": "kr"}, {"lang": "Chinese (Simplified)", "text": "我爱你", "font": "sc"}, {"lang": "Russian", "text": "Я тебя люблю", "font": "latin"}, {"lang": "Turkish", "text": "Seni seviyorum", "font": "latin"}, {"lang": "Thai", "text": "ฉันรักคุณ", "font": "thai"}, {"lang": "Greek", "text": "Σ' αγαπώ", "font": "greek"}, {"lang": "Dutch", "text": "Ik hou van jou", "font": "latin"}, {"lang": "Indonesian", "text": "Aku cinta kamu", "font": "latin"}, {"lang": "Chinese (Traditional)", "text": "我愛你", "font": "tc"}, {"lang": "Marathi", "text": "मी तुझ्यावर प्रेम करतो", "font": "devanagari"}, {"lang": "Nepali", "text": "म तिमीलाई माया गर्छु", "font": "devanagari"}, {"lang": "Tamil", "text": "நான் உன் னை காதலிக் கிறேன் ", "font": "tamil"}, {"lang": "Telugu", "text": "నేను నిన్ను ప్రేమిస్తు న్నాను", "font": "telugu"}, {"lang": "Gujarati", "text": "હું તને પ્રે મ કરું છું ", "font": "gujarati"}, {"lang": "Kannada", "text": "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "font": "kannada"}, {"lang": "Malayalam", "text": "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "font": "malayalam"}, {"lang": "Punjabi", "text": "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "font": "gurmukhi"}, {"lang": "Odia", "text": "ମୁଁ ତୁମକୁ ଭଲ ପାଏ", "font": "oriya"}, {"lang": "Sinhala", "text": "මම ඔයාට ආදරෙයි", "font": "sinhala"}, {"lang": "Khmer", "text": "ខ្ញុំស្រលាញ់អ្នក", "font": "khmer"}, {"lang": "Armenian", "text": "Ես քեզ սիրում եմ", "font": "armenian"}, {"lang": "Georgian", "text": "მიყვარხარ", "font": "georgian"}, {"lang": "Amharic", "text": "እወድሃለሁ", "font": "ethiopic"}, {"lang": "Ukrainian", "text": "Я тебе кохаю", "font": "latin"}, {"lang": "Kazakh", "text": "Мен сені сүйемін", "font": "latin"}, {"lang": "Mongolian", "text": "Би чамд хайртай", "font": "latin"}, {"lang": "Vietnamese", "text": "Anh yêu em", "font": "latin"}, {"lang": "Filipino", "text": "Mahal kita", "font": "latin"}, {"lang": "Malay", "text": "Saya cintakan awak", "font": "latin"}, {"lang": "Swahili", "text": "Nakupenda", "font": "latin"}, {"lang": "Zulu", "text": "Ngiyakuthanda", "font": "latin"}, {"lang": "Polish", "text": "Kocham cię", "font": "latin"}, {"lang": "Czech", "text": "Miluji tě", "font": "latin"}, {"lang": "Hungarian", "text": "Szeretlek", "font": "latin"}, {"lang": "Romanian", "text": "Te iubesc", "font": "latin"}, {"lang": "Swedish", "text": "Jag älskar dig", "font": "latin"}, {"lang": "Norwegian", "text": "Jeg elsker deg", "font": "latin"}, {"lang": "Danish", "text": "Jeg elsker dig", "font": "latin"}, {"lang": "Finnish", "text": "Minä rakastan sinua", "font": "latin"}, {"lang": "Icelandic", "text": "Ég elska þig", "font": "latin"}, {"lang": "Irish", "text": "Tá grá agam duit", "font": "latin"}, {"lang": "Welsh", "text": "Rwy'n dy garu di", "font": "latin"}, {"lang": "Catalan", "text": "T'estimo", "font": "latin"}, {"lang": "Hawaiian", "text": "Aloha au iā ʻoe", "font": "latin"}, {"lang": "Māori", "text": "Kei te aroha au ki a koe", "font": "latin"}, {"lang": "Esperanto", "text": "Mi amas vin", "font": "latin"}, {"lang": "Sanskrit", "text": "अहं त्वयि स्निह्यामि", "font": "devanagari"}, {"lang": "Assamese", "text": "মই তোমাক ভাল পাওঁ ", "font": "bengali"}, {"lang": "Korean (formal)", "text": "사랑합니다", "font": "kr"}, {"lang": "Lao", "text": "ຂ້ ອຍຮັ ກເຈົ້ າ", "font": "lao"}, {"lang": "Burmese", "text": "ချစ်တယ်", "font": "myanmar"}, {"lang": "Afrikaans", "text": "Ek het jou lief", "font": "latin"}, {"lang": "Albanian", "text": "Të dua", "font": "latin"}, {"lang": "Basque", "text": "Maite zaitut", "font": "latin"}, {"lang": "Belarusian", "text": "Я цябе кахаю", "font": "latin"}, {"lang": "Bulgarian", "text": "Обичам те", "font": "latin"}, {"lang": "Croatian", "text": "Volim te", "font": "latin"}, {"lang": "Serbian", "text": "Волим те", "font": "latin"}, {"lang": "Macedonian", "text": "Те сакам", "font": "latin"}, {"lang": "Slovak", "text": "Ľúbim ťa", "font": "latin"}, {"lang": "Slovenian", "text": "Ljubim te", "font": "latin"}, {"lang": "Estonian", "text": "Ma armastan sind", "font": "latin"}, {"lang": "Latvian", "text": "Es tevi mīlu", "font": "latin"}, {"lang": "Lithuanian", "text": "Aš tave myliu", "font": "latin"}, {"lang": "Galician", "text": "Quérote", "font": "latin"}, {"lang": "Luxembourgish", "text": "Ech hunn dech gär", "font": "latin"}, {"lang": "Maltese", "text": "Inħobbok", "font": "latin"}, {"lang": "Scottish Gaelic", "text": "Tha gaol agam ort", "font": "latin"}, {"lang": "Faroese", "text": "Eg elski teg", "font": "latin"}, {"lang": "Breton", "text": "Da garout a ran", "font": "latin"}, {"lang": "Occitan", "text": "T'aimi", "font": "latin"}, {"lang": "Corsican", "text": "Ti tengu caru", "font": "latin"}, {"lang": "West Frisian", "text": "Ik hâld fan dy", "font": "latin"}, {"lang": "Yoruba", "text": "Mo nifẹ rẹ", "font": "latin"}, {"lang": "Igbo", "text": "A hụrụ m gị n'anya", "font": "latin"}, {"lang": "Hausa", "text": "Ina son ka", "font": "latin"}, {"lang": "Somali", "text": "Waan ku jeclahay", "font": "latin"}, {"lang": "Xhosa", "text": "Ndiyakuthanda", "font": "latin"}, {"lang": "Malagasy", "text": "Tiako ianao", "font": "latin"}, {"lang": "Kinyarwanda", "text": "Ndagukunda", "font": "latin"}, {"lang": "Tswana", "text": "Ke a go rata", "font": "latin"}, {"lang": "Shona", "text": "Ndinokuda", "font": "latin"}, {"lang": "Chichewa", "text": "Ndimakukonda", "font": "latin"}, {"lang": "Lingala", "text": "Nalingi yo", "font": "latin"}, {"lang": "Wolof", "text": "Dama la nob", "font": "latin"}, {"lang": "Oromo", "text": "Sin jaalladha", "font": "latin"}, {"lang": "Azerbaijani", "text": "Səni sevirəm", "font": "latin"}, {"lang": "Uzbek", "text": "Men seni sevaman", "font": "latin"}, {"lang": "Turkmen", "text": "Men seni söýýärin", "font": "latin"}, {"lang": "Kyrgyz", "text": "Мен сени сүйөм", "font": "latin"}, {"lang": "Tatar", "text": "Мин сине яратам", "font": "latin"}, {"lang": "Tajik", "text": "Ман туро дӯ ст медорам", "font": "latin"}, {"lang": "Kurdish (Kurmanji)", "text": "Ez ji te hez dikim", "font": "latin"}, {"lang": "Javanese", "text": "Aku tresna marang kowe", "font": "latin"}, {"lang": "Sundanese", "text": "Abdi bogoh ka anjeun", "font": "latin"}, {"lang": "Cebuano", "text": "Gihigugma tika", "font": "latin"}, {"lang": "Samoan", "text": "Ou te alofa ia te oe", "font": "latin"}, {"lang": "Tongan", "text": "ʻOku ou ʻofa atu", "font": "latin"}, {"lang": "Fijian", "text": "Au domoni iko", "font": "latin"}, {"lang": "Haitian Creole", "text": "Mwen renmen ou", "font": "latin"}, {"lang": "Quechua", "text": "Munakuyki", "font": "latin"}, {"lang": "Guarani", "text": "Rohayhu", "font": "latin"}, {"lang": "Arabic", "text": "أحبك", "font": "arabic"}, {"lang": "Urdu", "text": "میں تم سے محبت کرتا ہوں", "font": "urdu"}, {"lang": "Persian", "text": "دوستت دارم", "font": "arabic"}, {"lang": "Hebrew", "text": "אני אוהב אותך", "font": "hebrew"}, {"lang": "Pashto", "text": "زه تا سره مینه لرم", "font": "arabic"}, {"lang": "Yiddish", "text": "איך האָב דיך ליב", "font": "hebrew"}];
+const phrasePool = LANGUAGES.map(x=>x.text);
+const stage=document.getElementById('stage');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#070306');
+scene.fog=new THREE.FogExp2('#070306',.026);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.05,250);
+camera.position.set(3,2,4);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+stage.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.72,.72,.18));
+
+scene.add(new THREE.AmbientLight(0xffe6ee,1.15));
+const key=new THREE.PointLight(0xff8bb8,75,35);key.position.set(3,8,5);scene.add(key);
+const rim=new THREE.SpotLight(0xffe2b8,85,45,Math.PI/5,.8);rim.position.set(-6,10,-4);scene.add(rim);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enabled=false;controls.enableDamping=true;controls.dampingFactor=.06;controls.autoRotate=true;controls.autoRotateSpeed=.35;
+controls.minDistance=2.5;controls.maxDistance=30;controls.maxPolarAngle=Math.PI/2-.04;controls.enablePan=false;
+
+function seeded(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+const rnd=seeded(11);
+function makeTextTexture(color='#f7a4c5',font='600 27px serif'){
+  const c=document.createElement('canvas');c.width=1024;c.height=256;
+  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  x.font=font;x.textBaseline='middle';x.fillStyle=color;
+  x.shadowColor=color;x.shadowBlur=5;
+  let px=0,row=0;
+  while(row<4){px=0;while(px<c.width){const p=phrasePool[Math.floor(rnd()*phrasePool.length)];x.fillText(p,px,32+row*64);px+=Math.max(100,x.measureText(p).width+26)}row++}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;return t;
+}
+const pinkTex=makeTextTexture('#ff8ab8','600 26px Georgia,serif');
+const greenTex=makeTextTexture('#70d69b','600 25px Georgia,serif');
+const paleTex=makeTextTexture('#ffd5e3','600 24px Georgia,serif');
+
+const flowerRoot=new THREE.Group();scene.add(flowerRoot);
+const stemGroup=new THREE.Group();scene.add(stemGroup);
+const stemGeo=new THREE.CylinderGeometry(.105,.16,6,24,1,true);
+const stemMat=new THREE.MeshBasicMaterial({map:greenTex,side:THREE.DoubleSide,transparent:true,opacity:.95});
+const stem=new THREE.Mesh(stemGeo,stemMat);stem.position.y=3;stemGroup.add(stem);
+stemGroup.scale.y=.001;
+
+function petalGeometry(L,W,phi,bend,seed){
+  const U=28,V=12,positions=[],uv=[],indices=[];
+  const theta=seed;
+  for(let i=0;i<=U;i++){
+    const u=i/U;
+    const x=2*Math.pow(u,1.3)-1;
+    const shape=Math.sqrt(Math.max(0,1-Math.pow(Math.abs(x),2.4)));
+    const ang=phi+bend*Math.pow(u,1.5);
+    const radial=.23+Math.sin(ang)*L*u;
+    const y=Math.cos(ang)*L*u;
+    for(let j=0;j<=V;j++){
+      const v=j/V*2-1;
+      const width=W*shape*v;
+      const wrap=.12+radial*.24;
+      const a=theta+width/Math.max(.2,wrap);
+      const xx=Math.cos(theta)*radial+Math.cos(a)*Math.abs(width)*.12;
+      const zz=Math.sin(theta)*radial+Math.sin(a)*Math.abs(width)*.12;
+      const cup=.16*width*width*(.4+.6*u)+.035*Math.sin(u*12+v*3)*v*v;
+      positions.push(xx,y+cup,zz);
+      uv.push(u*2,j/V);
+    }
+  }
+  for(let i=0;i<U;i++)for(let j=0;j<V;j++){const a=i*(V+1)+j,b=a+V+1;indices.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+const petals=[];
+const GOLDEN=137.50776*Math.PI/180;
+const palette=['#f17aaa','#e94f96','#f7a4c5','#fbd0dc','#c92d78'];
+for(let i=0;i<72;i++){
+  const k=i/71,theta=i*GOLDEN+(rnd()-.5)*.15;
+  const L=(.58+1.95*Math.pow(k,.75))*(.92+rnd()*.16);
+  const W=(.38+1.02*Math.pow(k,.62))*(.9+rnd()*.2);
+  const g=petalGeometry(L,W,(3+16*k)*Math.PI/180,(-(8+58*Math.pow(k,1.2)))*Math.PI/180,theta);
+  const col=palette[Math.floor(rnd()*palette.length)];
+  const tex=(i%5===0)?paleTex:pinkTex;
+  const mat=new THREE.MeshBasicMaterial({map:tex,color:col,side:THREE.DoubleSide,transparent:true,opacity:.94,depthWrite:false});
+  const mesh=new THREE.Mesh(g,mat);
+  mesh.position.y=6.05;mesh.rotation.y=theta;mesh.scale.set(.015,.015,.015);
+  flowerRoot.add(mesh);petals.push({mesh,k});
+}
+// Green sepals beneath the bloom.
+for(let i=0;i<5;i++){
+  const theta=i*Math.PI*2/5+.3;
+  const g=petalGeometry(1.15,.34,12*Math.PI/180,25*Math.PI/180,theta);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:greenTex,color:'#6cbd88',side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));
+  m.position.y=5.9;m.rotation.y=theta;m.scale.set(.02,.02,.02);flowerRoot.add(m);
+  petals.push({mesh:m,k:0,leaf:true});
+}
+// Three broad text-covered leaves along the curved stem.
+const leafMat=new THREE.MeshBasicMaterial({map:greenTex,color:'#65bd89',side:THREE.DoubleSide,transparent:true,opacity:.92});
+for(const cfg of [{y:1.6,a:205,l:2.3},{y:2.8,a:28,l:2.0},{y:3.8,a:118,l:1.45}]){
+  const group=new THREE.Group();group.position.set(0,cfg.y,0);group.rotation.y=cfg.a*Math.PI/180;group.rotation.z=-.48;
+  const geo=new THREE.PlaneGeometry(cfg.l,1.05,24,8);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,.18*Math.sin(x*2.2)*(1-y*y));}
+  geo.computeVertexNormals();const leaf=new THREE.Mesh(geo,leafMat);leaf.rotation.x=-.55;leaf.position.x=cfg.l*.48;leaf.scale.set(.01,.01,.01);group.add(leaf);stemGroup.add(group);
+  gsap.to(leaf.scale,{x:1,y:1,z:1,duration:2.8,delay:4+cfg.y*.5,ease:'back.out(1.2)'});
+}
+// Small warm particles floating in the dark.
+const particleCount=700,pp=new Float32Array(particleCount*3);
+for(let i=0;i<particleCount;i++){const a=rnd()*Math.PI*2,r=2+Math.pow(rnd(),.7)*16;pp[i*3]=Math.cos(a)*r;pp[i*3+1]=rnd()*13;pp[i*3+2]=Math.sin(a)*r}
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const pm=new THREE.PointsMaterial({color:0xffc1d5,size:.035,transparent:true,opacity:.5,depthWrite:false});
+const dust=new THREE.Points(pg,pm);scene.add(dust);
+
+// Dark reflective floor and a soft shadow.
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:'#171016',metalness:.72,roughness:.24}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=256;
+const sc=shadowCanvas.getContext('2d'),grad=sc.createRadialGradient(128,128,0,128,128,128);
+grad.addColorStop(0,'rgba(0,0,0,.8)');grad.addColorStop(.4,'rgba(0,0,0,.35)');grad.addColorStop(1,'rgba(0,0,0,0)');sc.fillStyle=grad;sc.fillRect(0,0,256,256);
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,opacity:.8}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;scene.add(shadow);
+
+// Timeline: bud, rising stem, leaves, outer petals, inner bloom, cinematic reveal.
+let timeline;
+function play(){
+  if(timeline)timeline.kill();
+  controls.enabled=false;controls.reset();
+  camera.position.set(3,2,4);camera.lookAt(0,2.8,0);
+  stemGroup.scale.y=.001;
+  petals.forEach(({mesh,k,leaf})=>{mesh.scale.set(.015,.015,.015);mesh.rotation.x=leaf?-.35:0});
+  timeline=gsap.timeline({onComplete:()=>{controls.enabled=true;controls.target.set(0,3.3,0)}});
+  timeline.to(stemGroup.scale,{y:1,duration:8,ease:'sine.inOut'},1);
+  timeline.to(stemGroup.position,{y:0,duration:8,ease:'sine.inOut'},1);
+  petals.forEach(({mesh,k,leaf},i)=>{
+    const delay=leaf?4.5:10+(1-k)*7+(i%7)*.035;
+    timeline.to(mesh.scale,{x:1,y:1,z:1,duration:leaf?3.5:4.5,ease:'back.out(1.1)'},delay);
+    if(!leaf)timeline.to(mesh.rotation,{x:-.08+(rnd()-.5)*.12,duration:3.5,ease:'sine.inOut'},delay);
+  });
+  timeline.to(camera.position,{x:7.2,y:3.2,z:4.2,duration:10,ease:'sine.inOut'},0);
+  timeline.to(camera.position,{x:-5.5,y:5.5,z:7.5,duration:6,ease:'sine.inOut'},10);
+  timeline.to(camera.position,{x:-1,y:8.5,z:10.5,duration:7,ease:'sine.inOut'},16);
+  timeline.to(camera.position,{x:2,y:4.5,z:21,duration:7,ease:'sine.inOut'},23);
+  timeline.to({}, {duration:0.01},30);
+}
+document.getElementById('replay').addEventListener('click',play);
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')play()});
+play();
+setTimeout(()=>document.getElementById('loading').classList.add('hide'),900);
+
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  dust.position.y=(t*.05)%1;
+  petals.forEach(({mesh,k,leaf},i)=>{if(controls.enabled&&!leaf)mesh.rotation.z=Math.sin(t*.42+i*.17)*.008});
+  if(controls.enabled)flowerRoot.rotation.y+=.00035;
+  controls.update();composer.render();
+}
+animate();
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
